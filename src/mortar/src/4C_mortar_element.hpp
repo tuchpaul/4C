@@ -932,6 +932,11 @@ namespace Mortar
       return evaluate2nd_deriv_shape(xi, sdm_secderiv, valdim);
     }
 
+    //! \brief Evaluate the squared error of the discretized lagrange multiplier against a known
+    //! solution
+    [[nodiscard]] double evaluate_lagrange_multiplier_error_squared(
+        const Teuchos::ParameterList& params) const;
+
     /*!
     \brief Compute directional derivative of dual shape functions
 
@@ -1069,12 +1074,6 @@ namespace Mortar
     virtual double& trace_he() { return traceHE_; }
 
     /*!
-    \brief Estimated mesh size and thermal conductivity h/K via Eigenvalues of the trace inequality.
-           For Nitsche contact formulations
-      */
-    virtual double& trace_h_cond() { return traceHCond_; }
-
-    /*!
     \brief Get Nitsche data container
       */
     virtual Mortar::ElementNitscheContainer& get_nitsche_container();
@@ -1098,8 +1097,6 @@ namespace Mortar
 
     // approximation of mesh size and stiffness from inverse trace inequality (h/E)
     double traceHE_;
-    // approximation of mesh size and stiffness from inverse trace inequality (h/conductivity)
-    double traceHCond_;
 
     // data container for element matrices in Nitsche contact
     std::shared_ptr<Mortar::ElementNitscheContainer> nitsche_container_;

@@ -541,11 +541,13 @@ Core::IO::InputSpec ReducedLung::valid_parameters()
                   parameter<double>("time_increment",
                       {
                           .description = "Time increment dt.",
+                          .validator = Validators::positive<double>(),
                           .store = in_struct(&ReducedLungParameters::Dynamics::time_increment),
                       }),
                   parameter<int>("number_of_steps",
                       {
                           .description = "Number of time steps.",
+                          .validator = Validators::positive_or_zero<int>(),
                           .store = in_struct(&ReducedLungParameters::Dynamics::number_of_steps),
                       }),
                   parameter<int>("restart_every",
@@ -558,6 +560,7 @@ Core::IO::InputSpec ReducedLung::valid_parameters()
                       {
                           .description = "Increment for writing solution.",
                           .default_value = 1,
+                          .validator = Validators::positive<int>(),
                           .store = in_struct(&ReducedLungParameters::Dynamics::results_every),
                       }),
                   parameter<int>("linear_solver",
@@ -580,6 +583,7 @@ Core::IO::InputSpec ReducedLung::valid_parameters()
                       {
                           .description = "Maximum number of nonlinear iterations.",
                           .default_value = 10,
+                          .validator = Validators::positive<int>(),
                           .store =
                               in_struct(&ReducedLungParameters::Dynamics::max_nonlinear_iterations),
                       }),
@@ -594,8 +598,9 @@ Core::IO::InputSpec ReducedLung::valid_parameters()
                   parameter<double>("nonlinear_increment_tolerance",
                       {
                           .description =
-                              "Absolute increment norm tolerance for nonlinear convergence. "
-                              "Ignored by NewtonTree, which converges on the residual alone.",
+                              "Absolute increment norm tolerance. NewtonTree uses it to detect "
+                              "stagnation. NewtonSparse converges on the residual alone and "
+                              "ignores it.",
                           .default_value = 1.0e-10,
                           .store = in_struct(
                               &ReducedLungParameters::Dynamics::nonlinear_increment_tolerance),

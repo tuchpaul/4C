@@ -152,6 +152,14 @@ namespace CONTACT
     std::shared_ptr<const Core::LinAlg::SparseMatrix> m_matrix() const override { return mmatrix_; }
 
     /*!
+     \brief Return mortar interface scaling
+     */
+    std::shared_ptr<Core::LinAlg::Vector<double>> interface_scaling_vector() const
+    {
+      return interface_scaling_;
+    };
+
+    /*!
     \brief Get dual quadratic 3d source element flag
 
     Returns TRUE if at least one higher-order 3d source element with
@@ -317,7 +325,8 @@ namespace CONTACT
     \param dis (in):  current displacements (-> old displacements)
 
     */
-    void update(std::shared_ptr<const Core::LinAlg::Vector<double>> dis) override;
+    void update(std::shared_ptr<const Core::LinAlg::Vector<double>> dis, double dt,
+        double total_time) override;
 
     /*!
     \brief Perform a write restart
@@ -467,7 +476,7 @@ namespace CONTACT
     void aug_forces(Core::LinAlg::Vector<double>& augfs_lm, Core::LinAlg::Vector<double>& augfs_g,
         Core::LinAlg::Vector<double>& augfm_lm, Core::LinAlg::Vector<double>& augfm_g) {};
     bool redistribute_contact(std::shared_ptr<const Core::LinAlg::Vector<double>> dis,
-        std::shared_ptr<const Core::LinAlg::Vector<double>> vel) final
+        std::shared_ptr<const Core::LinAlg::Vector<double>> vel, double dt) final
     {
       return false;
     }
@@ -480,7 +489,7 @@ namespace CONTACT
     {
       return nullptr;
     }
-    void evaluate_reference_state() override {}
+    void evaluate_reference_state(double dt) override {}
     void evaluate_relative_movement() override {}
     void predict_relative_movement() override {}
     std::shared_ptr<const Core::LinAlg::Map> source_row_nodes_ptr() const override
@@ -584,6 +593,17 @@ namespace CONTACT
      */
     virtual void remove_condensed_contributions_from_rhs(
         Core::LinAlg::Vector<double>& rhs) const {};
+
+    /**
+     * \brief evaluate the squared error of the discretized lagrange multiplier against a known
+     * solution
+     *
+     * @param analytical_function_id Function ID of the known solution
+     * @param time Time at which to evaluate the squared error
+     *
+     */
+    virtual double evaluate_lagrange_multiplier_error_squared(
+        int analytical_function_id, double time);
 
     //!@}
 
@@ -730,6 +750,9 @@ namespace CONTACT
 
     //! Global weighted gap vector \f$g\f$
     std::shared_ptr<Core::LinAlg::Vector<double>> g_;
+
+    //! Global Lagrange multiplier interface scaling vector \f$W\f$
+    std::shared_ptr<Core::LinAlg::Vector<double>> interface_scaling_;
 
     //! Global constraint right-hand side vector (only for saddlepoint problems)
     std::shared_ptr<Core::LinAlg::Vector<double>> constrrhs_;

@@ -23,13 +23,11 @@ FOUR_C_NAMESPACE_OPEN
 
 namespace ReducedLung
 {
-  NewtonSparse::NewtonSparse(const NewtonSparseContext& context, double initial_time)
+  NewtonSparse::NewtonSparse(const NewtonSparseContext& context)
       : x_solution_(context.x),
         locally_relevant_dofs_(context.locally_relevant_dofs),
         jacobian_(context.jacobian),
         assembly_pipeline_(context.assembly_pipeline),
-        dt_(context.dynamics.time_increment),
-        current_time_(initial_time),
         linear_solver_(std::make_shared<Core::LinAlg::Solver>(context.linear_solver_parameters,
             context.comm, context.solver_params_callback, Core::IO::Verbositylevel::minimal))
   {
@@ -62,9 +60,10 @@ namespace ReducedLung
         std::move(residual_callback), std::move(jacobian_callback));
   }
 
-  unsigned int NewtonSparse::solve(double time)
+  unsigned int NewtonSparse::solve(double time, double dt)
   {
     current_time_ = time;
+    dt_ = dt;
     unsigned int iterations = adapter_->solve();
     sync_state_from_x(x_solution_);
 
@@ -140,25 +139,13 @@ namespace ReducedLung
     outer.set("Test Type", "Combo");
     outer.set("Combo Type", "OR");
 
-    auto& converged = outer.sublist("Test 0");
-    converged.set("Test Type", "Combo");
-    converged.set("Combo Type", "AND");
-
-    auto& norm_f = converged.sublist("Test 0");
+    auto& norm_f = outer.sublist("Test 0");
     norm_f.set("Test Type", "NormF");
     norm_f.set("Quantity Type", "Generic");
     norm_f.set("Tolerance Type", "Absolute");
     norm_f.set<double>("Tolerance", dynamics.nonlinear_residual_tolerance);
     norm_f.set("Norm Type", "Two Norm");
     norm_f.set("Scale Type", "Unscaled");
-
-    auto& norm_update = converged.sublist("Test 1");
-    norm_update.set("Test Type", "NormUpdateSkipFirstIter");
-    norm_update.set("Quantity Type", "Generic");
-    norm_update.set("Tolerance Type", "Absolute");
-    norm_update.set<double>("Tolerance", dynamics.nonlinear_increment_tolerance);
-    norm_update.set("Norm Type", "Two Norm");
-    norm_update.set("Scale Type", "Unscaled");
 
     auto& max_iters = outer.sublist("Test 1");
     max_iters.set("Test Type", "MaxIters");
